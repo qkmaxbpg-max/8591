@@ -15,7 +15,7 @@ function renderOverview(){
   $('overviewMonth').setAttribute('aria-pressed',String(overviewPeriod==='month'));$('overviewToday').setAttribute('aria-pressed',String(overviewPeriod==='today'));
   $('overviewMetrics').innerHTML=[
     [prefix+'營業額',money(d.sales),`${d.completed.length} 筆已完成訂單`,''],
-    ['估算利潤',money(d.profit),d.missing?`${d.missing} 筆成本待補，暫未計入`:'已扣訂單成本與平台手續費',d.profit<0?'negative':'positive'],
+    ['估算利潤',money(d.profit),d.missing?`${d.missing} 筆成本待補，暫未計入`:'已扣成本、平台手續費與出單人抽成',d.profit<0?'negative':'positive'],
     ['完成單數',`${d.completed.length} 筆`,`${d.periodRows.filter(r=>r.status==='處理中').length} 筆處理中`,''],
   ].map(([label,value,hint,color])=>`<div class="overview-metric"><h2>${label}</h2><strong class="${color}">${value}</strong><p>${hint}</p></div>`).join('');
   const groups=['8591','蝦皮','個人'].map(name=>{const list=d.completed.filter(r=>r.channel===name);return{name,count:list.length,total:list.reduce((n,r)=>n+metrics(r).sale,0)};});

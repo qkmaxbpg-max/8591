@@ -5,7 +5,7 @@
  function scope(){return String(userId||'')+'/'+String(storeId||'');}
  function ready(){return !!userId&&!isDemo&&loadedScope===scope()&&$('app').style.display!=='none'&&$('app').dataset.loading==='false'&&$('dataLoadError').hidden;}
  function notify(){if(!frame)return;try{frame.contentWindow.dispatchEvent(new Event('mwj-runtime-change'));}catch(e){}}
- function sync(){syncQueued=false;if(!wanted)return;var active=ready();document.body.classList.toggle('modern-active',active);if(!active){epoch++;notify();return;}if(lastScope!==scope()){lastScope=scope();epoch++;}if(!frame){frame=document.createElement('iframe');frame.id='modernFrame';frame.title='貓玩聚新版營運工作台';frame.src='modern-ui/index.html?v=0e2edaf11b4f'+location.hash;document.body.appendChild(frame);}notify();}
+ function sync(){syncQueued=false;if(!wanted)return;var active=ready();document.body.classList.toggle('modern-active',active);if(!active){epoch++;notify();return;}if(lastScope!==scope()){lastScope=scope();epoch++;}if(!frame){frame=document.createElement('iframe');frame.id='modernFrame';frame.title='貓玩聚新版營運工作台';frame.src='modern-ui/index.html?v=7af8ffe07815'+location.hash;document.body.appendChild(frame);}notify();}
  function queue(){if(!syncQueued){syncQueued=true;queueMicrotask(sync);}}
  function check(stamp){if(!ready()||stamp!==scope()+'/'+epoch)throw new Error('資料或登入狀態已改變，請重新讀取後操作');}
  function findOrder(id){var o=orders.find(function(r){return r.id===id;});if(!o)throw new Error('找不到這筆訂單，請重新讀取');return o;}
@@ -14,7 +14,7 @@
  window.MwjModernHost=Object.freeze({
   theme:function(mode){if(!['light','dark'].includes(mode))return;document.documentElement.setAttribute('data-theme',mode==='light'?'light':'');try{localStorage.setItem('proxy-theme',mode==='light'?'light':'');}catch(e){}},
   snapshot:function(){if(!ready())throw new Error('正式資料尚未完整載入，請稍候或返回原版重新整理');var stamp=scope()+'/'+epoch;
-   var data={stamp:stamp,storeName:(stores.find(function(s){return s.id===storeId;})||{}).name||'貓玩聚',orders:orders.map(function(o){var p=orderProfit(o);return Object.assign({},o,{liveMetrics:{sale:p.rev,cost:p.cost,fee:p.fee,profit:p.profit}});}),products:products,customers:customers,serviceAccounts:serviceAccounts.map(function(a){return Object.assign({},a,{liveSeats:getSeatStatus(a.id)});})};
+   var data={stamp:stamp,storeName:(stores.find(function(s){return s.id===storeId;})||{}).name||'貓玩聚',orders:orders.map(function(o){var p=orderProfit(o);return Object.assign({},o,{liveMetrics:{sale:p.rev,cost:p.cost,fee:p.fee,commission:p.comm,profit:p.profit}});}),products:products,customers:customers,serviceAccounts:serviceAccounts.map(function(a){return Object.assign({},a,{liveSeats:getSeatStatus(a.id)});})};
    check(stamp);return JSON.parse(JSON.stringify(data));
   },
   refresh:async function(){if(!userId)throw new Error('請先登入');await loadAll();if(!ready())throw new Error('正式資料讀取失敗，請返回原版重試');},

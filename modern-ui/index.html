@@ -14,9 +14,9 @@
 <link rel="stylesheet" href="overview.css?v=c78ef9a65b45">
 <link rel="stylesheet" href="workspace.css?v=899f55225b8f">
 <link rel="stylesheet" href="theme.css?v=d4283908e842"><link rel="stylesheet" href="live.css?v=3ea5854395fe">
-<script src="live-workspace.js?v=2879d7c9a3d7" defer></script>
-<script src="overview.js?v=066d76637087" defer></script>
-<script src="orders.js?v=3d06bbf170a4" defer></script><script src="live-client.js?v=b44cea354479" defer></script>
+<script src="live-workspace.js?v=211e9ff4d29e" defer></script>
+<script src="overview.js?v=26e14b82e685" defer></script>
+<script src="orders.js?v=3d15fbf36041" defer></script><script src="live-client.js?v=b44cea354479" defer></script>
 </head>
 <body class="live-blocked">
 <section id="liveStatus" role="alert"><h1>讀取正式帳本</h1><p id="liveMessage">請稍候，正在確認登入與資料。</p><div><button id="liveRetry" class="button primary">重新讀取</button><button id="liveOriginal" class="button secondary">返回原版</button></div></section>
@@ -74,7 +74,7 @@
         <div class="results-line"><p id="resultCount" aria-live="polite"></p><p id="resultSummary"></p></div>
         <div class="table-region"><table><thead><tr><th scope="col">訂單 / 日期</th><th scope="col">客戶</th><th scope="col">商品與方案</th><th scope="col" class="number">金額</th><th scope="col" class="number cost-col">成本</th><th scope="col" class="number">估算利潤</th><th scope="col">狀態</th><th scope="col"><span class="sr-only">操作</span></th></tr></thead><tbody id="orderRows"></tbody></table></div>
         <div class="empty-state" id="emptyState" hidden><span data-icon="search"></span><h2>沒有符合的訂單</h2><p>試試其他關鍵字，或清除篩選條件。</p><button class="button secondary" id="emptyReset">清除篩選</button></div>
-        <footer class="table-footer"><p>利潤為售價減成本與平台手續費；成本待補時不試算。</p><div class="pagination"><button class="icon-button" id="prevPage" aria-label="上一頁"><span data-icon="left"></span></button><span id="pageLabel"></span><button class="icon-button" id="nextPage" aria-label="下一頁"><span data-icon="right"></span></button></div></footer>
+        <footer class="table-footer"><p>利潤為售價減成本、平台手續費與出單人抽成；成本待補時不試算。</p><div class="pagination"><button class="icon-button" id="prevPage" aria-label="上一頁"><span data-icon="left"></span></button><span id="pageLabel"></span><button class="icon-button" id="nextPage" aria-label="下一頁"><span data-icon="right"></span></button></div></footer>
       </div>
     </section>
     <section id="referenceView" hidden><div class="page-heading"><div><h1 id="referenceTitle"></h1><p id="referenceSubtitle"></p></div><button class="button secondary" id="returnOrders">回到訂單</button></div><div id="referenceList" class="reference-list"></div></section>
