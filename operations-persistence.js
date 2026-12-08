@@ -16,7 +16,7 @@
    var request=id?queryScope(sb.from('orders').update(obj)).eq('id',id):sb.from('orders').insert(obj);if(id)request=original.updated_at?request.eq('updated_at',original.updated_at):request.is('updated_at',null);
    var result=await request.select('id').maybeSingle();
    if(!id&&result.error&&result.error.code==='23505'){var existing=await queryScope(sb.from('orders').select('*')).eq('id',obj.id).maybeSingle();if(!existing.error&&existing.data&&Object.keys(obj).every(function(k){return k==='order_no'?/^MWJ-\d+$/.test(existing.data[k]):existing.data[k]===obj[k];}))result={data:{id:obj.id},error:null};}
-   if(result.error||!result.data)throw new Error('訂單未確認儲存成功；可能已被修改、重複續約或座位衝突。請重新讀取確認');
+   if(result.error||!result.data){var detail=result.error&&result.error.message||'';throw new Error(/請先設定這筆訂單的有效廠商|請先設定財務與廠商|訂單早於財務起算日|採購金額超出上限/.test(detail)?detail:'訂單未確認儲存成功；可能已被修改、重複續約或座位衝突。請重新讀取確認');}
    if(scope()!==stamp)throw new Error('已送出，但店舖已切換，請重新讀取確認');pendingOrder=null;previewRenewalParent='';closeModal();loadAll();toast('訂單與續約關聯已儲存','ok');
   }catch(e){toast(e.message,'err');}finally{orderBusy=false;if(button)button.disabled=false;}
  };

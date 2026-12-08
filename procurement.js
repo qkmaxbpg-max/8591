@@ -71,6 +71,7 @@ function procurementSelect(id,rows,value,extra){return '<select id="'+id+'" aria
 function openProcurement(orderId){
   if(procurementState.invalid)return toast('採購資料格式異常，請先排查','err');
   var order=orders.find(function(o){return String(o.id)===String(orderId);});
+  if(order&&(order.unit_cost===null||order.unit_cost===undefined||order.unit_cost===''))return toast('這筆成本待補；請先編輯訂單補成本，系統會核對待付採購，避免重複建立','err');
   if(order&&procurementState.purchases.some(function(p){return p.order_id===String(order.id);}))return toast('此訂單已有採購，請至採購帳本查看','err');
   var product=order&&products.find(function(p){return String(p.id)===String(order.product_id);});
   var preset=procurementState.defaults.find(function(d){return product&&d.product_id===String(product.id);});

@@ -40,9 +40,11 @@ function financeBuildReport(state,start,end){
   if(financialStart&&end<financialStart)return {rows:[],warnings:['財務尚未起算：'+financialStart],revenue:0,cost:0,fee:0,expense:0,commission:0,compensation:0,net:0,cashIn:0,cashOut:0,refundPending:0,not_started:true};
   if(financialStart&&start<financialStart)start=financialStart;
   var excludePriorOrders=financialStart&&(state.settings||[]).some(function(setting){return setting.id==='accounting'&&setting.exclude_prior_orders===true;});
-  var rows=[],warnings=[],eligible=orders.filter(function(o){return ['已完成','已退款'].includes(o.status)&&(!excludePriorOrders||o.order_date>=financialStart);});
+  var rows=[],warnings=[],pendingIds=new Set(),eligible=orders.filter(function(o){return ['已完成','已退款'].includes(o.status)&&(!excludePriorOrders||o.order_date>=financialStart);});
+  eligible.forEach(function(o){if((o.unit_cost===null||o.unit_cost===undefined||o.unit_cost==='')&&(o.expiry_date||o.order_date)>=start&&(o.start_date||o.order_date)<=end)pendingIds.add(String(o.id));});
+  if(pendingIds.size)warnings.push(pendingIds.size+' 筆成本待補：收入仍顯示，這些訂單暫不計入利潤');
   if(start!==originStart)warnings.push('本報表從財務起算日 '+start+' 開始計算，舊訂單保留');
-  function push(type,date,title,amount,extra){if(amount)rows.push(Object.assign({type:type,date:date,title:title,amount:amount},extra||{}));}
+  function push(type,date,title,amount,extra){if(amount)rows.push(Object.assign({type:type,date:date,title:title,amount:amount,pending_profit:!!(extra&&pendingIds.has(String(extra.order_id)))},extra||{}));}
   var shared=state.purchases.filter(function(p){return p.mode==='shared'&&!p.opening;});
   eligible.forEach(function(o){
     var gross=Math.round((o.qty||1)*(o.unit_price||0)*100),income=financeOrderRevenue(state,o,start,end),title=(o.order_no||'')+' · '+(o.platform||''),supplier=financeOrderSupplier(state,o,start,end);
@@ -52,15 +54,15 @@ function financeBuildReport(state,start,end){
     if(!linked.length){
       var isShared=!!o.service_account_id||state.defaults.some(function(d){return d.product_id===String(o.product_id)&&d.mode==='shared';});
       if(isShared){if(!shared.some(function(p){return String(p.service_account_id)===String(o.service_account_id);})&&income)warnings.push(title+' 共用月費尚未登記，成本未完整');}
-      else {var estimate=financeOrderCost(state,Math.round((o.qty||1)*(o.unit_cost||0)*100),o,start,end);if(estimate)push('cost',o.order_date,title+'（沿用訂單成本，待實際採購）',estimate,{estimated:true,platform:o.platform,channel:o.channel||'8591',supplier:supplier});}
+      else if(!pendingIds.has(String(o.id))){var estimate=financeOrderCost(state,Math.round((o.qty||1)*(o.unit_cost||0)*100),o,start,end);if(estimate)push('cost',o.order_date,title+'（沿用訂單成本，待實際採購）',estimate,{order_id:String(o.id),estimated:true,platform:o.platform,channel:o.channel||'8591',supplier:supplier});}
     }
     if(ledgerInRange(o.order_date,start,end)){
       var feeRate=o.fee_value!==null&&o.fee_value!==undefined&&o.fee_value!==''&&Number.isFinite(Number(o.fee_value))?Number(o.fee_value):null;
       if(feeRate===null){warnings.push(title+' 缺交易手續費快照，暫未列費用');return;}
       var fee=o.fee_type==='固定金額'?Math.round(feeRate*(o.qty||1)*100):Math.round(gross*feeRate);
-      push('fee',o.order_date,title+' 手續費',fee,{channel:o.channel||'8591',platform:o.platform,supplier:supplier});
-      var commission=typeof calcCommission==='function'?Math.round(calcCommission((gross-Math.round((o.qty||1)*(o.unit_cost||0)*100)-fee)/100,o.commission_type||'百分比',Number(o.commission_value)||0)*100):0;
-      push('commission',o.order_date,title+' 出單人抽成',Math.max(0,commission),{platform:o.platform,channel:o.channel||'8591',supplier:supplier});
+      push('fee',o.order_date,title+' 手續費',fee,{order_id:String(o.id),channel:o.channel||'8591',platform:o.platform,supplier:supplier});
+      var commission=!pendingIds.has(String(o.id))&&typeof calcCommission==='function'?Math.round(calcCommission((gross-Math.round((o.qty||1)*(o.unit_cost||0)*100)-fee)/100,o.commission_type||'百分比',Number(o.commission_value)||0)*100):0;
+      push('commission',o.order_date,title+' 出單人抽成',Math.max(0,commission),{order_id:String(o.id),platform:o.platform,channel:o.channel||'8591',supplier:supplier});
     }
   });
   state.purchases.filter(function(p){return !p.opening&&(!excludePriorOrders||p.date>=financialStart);}).forEach(function(p){
@@ -69,7 +71,7 @@ function financeBuildReport(state,start,end){
     var cost=p.mode==='shared'?reportSpread(p.amount,p.service_start,p.service_end,start,end):spreadOrder?financeOrderCost(state,p.amount,order,start,end):(ledgerInRange(p.date,start,end)?p.amount:0);
     if(cost===null){warnings.push('採購 '+p.title+' 期間不明，成本待確認');return;}
     var account=typeof serviceAccounts!=='undefined'&&serviceAccounts.find(function(a){return String(a.id)===String(p.service_account_id);});
-    push('cost',p.date,p.title+(p.mode==='shared'?'（共用帳號整體成本，含空置）':''),cost,{supplier:p.supplier_name,platform:order?order.platform:account?account.platform:'未對應商品',channel:order?order.channel||'8591':''});
+    push('cost',p.date,p.title+(p.mode==='shared'?'（共用帳號整體成本，含空置）':''),cost,{order_id:order?String(order.id):'',supplier:p.supplier_name,platform:order?order.platform:account?account.platform:'未對應商品',channel:order?order.channel||'8591':''});
   });
   ledgerRows(state,'platformMonths').forEach(function(m){
     var monthEnd=adMonthEnd(m.month);if(start<=m.month+'-01'&&end>=monthEnd){
@@ -89,7 +91,7 @@ function financeBuildReport(state,start,end){
   state.payments.filter(function(p){return ledgerInRange(p.date,start,end)&&state.accounts.some(function(a){return a.id===p.account_id&&a.kind==='bank';});}).forEach(function(p){cashOut+=p.amount;});
   ledgerRows(state,'cashEntries').filter(function(e){return e.balance_adjustment!==true&&ledgerInRange(e.date,start,end)&&state.accounts.some(function(a){return a.id===e.account_id&&a.kind==='bank';});}).forEach(function(e){if(['receipt','compensation','capital_in'].includes(e.kind))cashIn+=e.amount;else cashOut+=e.amount;});
   ledgerRows(state,'transfers').filter(function(t){return t.kind==='card_repayment'&&ledgerInRange(t.date,start,end);}).forEach(function(t){cashOut+=t.amount;});
-  return {rows:rows,warnings:Array.from(new Set(warnings)),revenue:revenue,cost:cost,fee:fee,expense:expense,commission:commission,compensation:compensation,net:revenue-cost-fee-expense-commission+compensation,cashIn:cashIn,cashOut:cashOut,refundPending:refundCases.filter(function(c){return !c.paid_at;}).reduce(function(s,c){return s+c.amount;},0)};
+  return {rows:rows,warnings:Array.from(new Set(warnings)),revenue:revenue,cost:cost,fee:fee,expense:expense,commission:commission,compensation:compensation,pending_cost_orders:pendingIds.size,net:rows.filter(function(r){return !r.pending_profit;}).reduce(function(sum,r){return sum+(['income','compensation'].includes(r.type)?r.amount:['cost','fee','expense','commission'].includes(r.type)?-r.amount:0);},0),cashIn:cashIn,cashOut:cashOut,refundPending:refundCases.filter(function(c){return !c.paid_at;}).reduce(function(s,c){return s+c.amount;},0)};
 }
 function reportMetric(type){financeReportMetric=type;renderFinanceReports();}
 function financeRiskSummary(state,asOf){
@@ -100,10 +102,10 @@ function financeRiskSummary(state,asOf){
 }
 function financeCsvCell(value){if(typeof value==='number')return String(value);var text=String(value==null?'':value);if(/^[\s]*[=+\-@\t\r]/.test(text))text="'"+text;return '"'+text.replace(/"/g,'""')+'"';}
 function financeRanking(report){
-  var grouped={};report.rows.forEach(function(row){if(!['income','cost','fee','commission'].includes(row.type))return;var key=row.platform||'未分攤至商品';if(!grouped[key])grouped[key]={revenue:0,cost:0,fees:0};if(row.type==='income')grouped[key].revenue+=row.amount;else if(row.type==='cost')grouped[key].cost+=row.amount;else grouped[key].fees+=row.amount;});
+  var grouped={};report.rows.forEach(function(row){if(row.pending_profit||!['income','cost','fee','commission'].includes(row.type))return;var key=row.platform||'未分攤至商品';if(!grouped[key])grouped[key]={revenue:0,cost:0,fees:0};if(row.type==='income')grouped[key].revenue+=row.amount;else if(row.type==='cost')grouped[key].cost+=row.amount;else grouped[key].fees+=row.amount;});
   var productsTable='<h3>商品貢獻試算</h3><p class="hint">收入已依售後案件調整，再扣成本、已分派手續費與抽成；未扣共通及未分攤費用，不是商品最終淨利。</p><div class="table-scroll"><table><thead><tr><th>商品</th><th class="text-right">收入</th><th class="text-right">成本</th><th class="text-right">貢獻試算</th></tr></thead><tbody>'+Object.keys(grouped).sort(function(a,b){return (grouped[b].revenue-grouped[b].cost-grouped[b].fees)-(grouped[a].revenue-grouped[a].cost-grouped[a].fees);}).map(function(name){var row=grouped[name];return '<tr><td>'+esc(name)+'</td><td class="text-right">'+fmtN(row.revenue/100)+'</td><td class="text-right">'+fmtN(row.cost/100)+'</td><td class="text-right">'+fmtN((row.revenue-row.cost-row.fees)/100)+'</td></tr>';}).join('')+'</tbody></table></div>';
   var suppliers={};report.rows.filter(function(r){return r.type==='cost'&&r.supplier;}).forEach(function(r){suppliers[r.supplier]=(suppliers[r.supplier]||0)+r.amount;});
-  function contribution(field,title,unknown){var map={};report.rows.filter(function(r){return ['income','cost','fee','commission'].includes(r.type);}).forEach(function(r){var key=r[field]||unknown;if(!map[key])map[key]={income:0,cost:0,fees:0};if(r.type==='income')map[key].income+=r.amount;else if(r.type==='cost')map[key].cost+=r.amount;else map[key].fees+=r.amount;});return '<h3 class="finance-section">'+title+'</h3><div class="table-scroll"><table><thead><tr><th>'+title.replace('貢獻比較','')+'</th><th class="text-right">服務收入</th><th class="text-right">成本</th><th class="text-right">費用／抽成</th><th class="text-right">貢獻試算</th></tr></thead><tbody>'+Object.keys(map).sort(function(a,b){return (map[b].income-map[b].cost-map[b].fees)-(map[a].income-map[a].cost-map[a].fees);}).map(function(name){var r=map[name];return '<tr><td>'+esc(name)+'</td><td class="text-right">'+fmtN(r.income/100)+'</td><td class="text-right">'+fmtN(r.cost/100)+'</td><td class="text-right">'+fmtN(r.fees/100)+'</td><td class="text-right">'+fmtN((r.income-r.cost-r.fees)/100)+'</td></tr>';}).join('')+'</tbody></table></div>';}
+  function contribution(field,title,unknown){var map={};report.rows.filter(function(r){return !r.pending_profit&&['income','cost','fee','commission'].includes(r.type);}).forEach(function(r){var key=r[field]||unknown;if(!map[key])map[key]={income:0,cost:0,fees:0};if(r.type==='income')map[key].income+=r.amount;else if(r.type==='cost')map[key].cost+=r.amount;else map[key].fees+=r.amount;});return '<h3 class="finance-section">'+title+'</h3><div class="table-scroll"><table><thead><tr><th>'+title.replace('貢獻比較','')+'</th><th class="text-right">服務收入</th><th class="text-right">成本</th><th class="text-right">費用／抽成</th><th class="text-right">貢獻試算</th></tr></thead><tbody>'+Object.keys(map).sort(function(a,b){return (map[b].income-map[b].cost-map[b].fees)-(map[a].income-map[a].cost-map[a].fees);}).map(function(name){var r=map[name];return '<tr><td>'+esc(name)+'</td><td class="text-right">'+fmtN(r.income/100)+'</td><td class="text-right">'+fmtN(r.cost/100)+'</td><td class="text-right">'+fmtN(r.fees/100)+'</td><td class="text-right">'+fmtN((r.income-r.cost-r.fees)/100)+'</td></tr>';}).join('')+'</tbody></table></div>';}
   return productsTable+'<p class="hint finance-section">下列比較尚未扣共同營業費用。貨源依已登記採購歸屬，不用目前商品預設倒推舊訂單；無法歸屬與共用月費的跨管道成本另列，避免假裝精準。</p>'+contribution('channel','銷售管道貢獻比較','未分攤管道成本／費用')+contribution('supplier','貨源貢獻比較','未對應貨源');
 }
 function exportFinanceReport(){

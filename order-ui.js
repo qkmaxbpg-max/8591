@@ -92,7 +92,7 @@ function renderOrders() {
     h += '<tr><td><strong>' + esc(o.order_no || '未編號') + '</strong>' + (renewalLabel(o) ? '<div class="renewal-label '+(o.preview_renewal_parent?'is-renewal':'')+'">'+esc(renewalLabel(o))+'</div>' : '') + '<div class="order-sub">' + esc(o.order_date || '') + '</div>' + (o.preview_renewal_parent ? '<div class="order-sub">接續 '+esc((orders.find(function(p){return String(p.id)===String(o.preview_renewal_parent);}) || {}).order_no || '前期訂單')+'</div>' : '') + '</td>' +
       '<td>' + esc(getCustomerName(o.customer_id) || '未指定客戶') + '<div class="order-sub">' + channelBadge(o.channel) + '</div></td>' +
       '<td><strong>' + esc(o.platform || '') + '</strong><div class="order-sub">' + esc([o.version, o.duration].filter(Boolean).join(' · ') || '未指定方案') + ' · ' + esc(String(o.qty || 1)) + ' 件</div></td>' +
-      '<td class="text-right">NT$' + fmtN((o.qty || 1) * (o.unit_price || 0)) + '</td><td>' + statusBadge(o.status) + '</td>' +
+      '<td class="text-right">NT$' + fmtN((o.qty || 1) * (o.unit_price || 0)) + '</td><td>' + statusBadge(o.status) + (o.unit_cost===null?'<span class="badge inactive">成本待補</span>':'') + '</td>' +
       '<td>' + esc(o.expiry_date || '—') + '<div class="order-sub">' + esc(orderExpiryLabel(o)) + '</div></td>' +
       '<td class="sticky-col"><div class="act-group"><button class="act-btn" data-action="orderDetail" data-id="' + productAttr(o.id) + '">詳情</button><button class="act-btn edit" data-action="editOrder" data-id="' + productAttr(o.id) + '">編輯</button></div></td></tr>';
   });
@@ -105,7 +105,7 @@ function openOrderDetail(id) {
   $('orderDetailTitle').textContent = o.order_no || '訂單詳情';
   $('orderDetailBody').innerHTML = renewalTimeline(o) + '<h4>訂單內容</h4><dl class="order-detail-grid">' +
     field('客戶', getCustomerName(o.customer_id)) + field('出單人', getAgentName(o.agent_id)) + field('商品', o.platform) + field('方案／期間', [o.version,o.duration].filter(Boolean).join(' · ')) + field('下單日期',o.order_date) + field('訂閱開始',o.start_date) + field('到期日期',o.expiry_date) + field('狀態',o.status) + '</dl>' +
-    '<h4>成交金額</h4><dl class="order-detail-grid">' + field('數量',o.qty || 1) + field('售價／件','NT$' + fmtN(o.unit_price || 0)) + field('訂單金額','NT$' + fmtN(p.rev)) + field('成本合計','NT$' + fmtN(p.cost)) + field('手續費（訂單費率）','NT$' + fmtN(p.fee)) + field('訂單試算利潤','NT$' + fmtN(p.profit)) + '</dl><p class="hint">試算沿用目前系統算法，尚未反映分期收入認列與退款調整。</p>' +
+    '<h4>成交金額</h4><dl class="order-detail-grid">' + field('數量',o.qty || 1) + field('售價／件','NT$' + fmtN(o.unit_price || 0)) + field('訂單金額','NT$' + fmtN(p.rev)) + field('成本合計',p.cost===null?'待補':'NT$' + fmtN(p.cost)) + field('手續費（訂單費率）','NT$' + fmtN(p.fee)) + field('訂單試算利潤',p.profit===null?'待確認（成本待補）':'NT$' + fmtN(p.profit)) + '</dl><p class="hint">試算沿用目前系統算法，尚未反映分期收入認列與退款調整。</p>' +
     '<h4>備註</h4><p class="order-detail-note">' + esc(o.notes || '無備註') + '</p>' +
     '<div class="order-service-plan"><h4>續約與售後</h4><p>續約會建立新一期；預設接原到期日，已到期則從今天開始，日期可修改。</p>' +
     (o.status === '已完成' ? '<button class="btn sm primary" data-action="renewOrder" data-id="' + productAttr(o.id) + '">建立續約訂單</button>' : '<p class="hint">此訂單尚非已完成狀態，請先確認服務情況。</p>') +
@@ -153,7 +153,7 @@ function prepareRenewalProduct(order) {
   $('om_manualDuration').value = order.product_id ? '' : order.duration || '';
   if (!order.product_id) {
     renderPersonalSelect(order.platform || '');
-    $('om_unitPrice').value = order.unit_price || 0; $('om_unitCost').value = order.unit_cost || 0;
+    $('om_unitPrice').value = order.unit_price || 0; $('om_unitCost').value = order.unit_cost ?? '';
   }
   syncOrderProductMode();
 }
@@ -161,7 +161,7 @@ function saveCommonProduct(id) {
   var order = orders.find(function(o) { return String(o.id) === String(id); }); if (!order || order.product_id) return;
   closeModal(); openProductBatch(order.platform);
   var row = $('pb_rows').firstElementChild;
-  var fields = {version:order.version || '',duration:order.duration || '',cost:order.unit_cost || 0,price:order.unit_price || 0};
+  var fields = {version:order.version || '',duration:order.duration || '',cost:order.unit_cost ?? '',price:order.unit_price || 0};
   Object.keys(fields).forEach(function(field) { row.querySelector('[data-field="' + field + '"]').value = fields[field]; });
   if (order.channel === '蝦皮') row.querySelector('[data-field="shopee_price"]').value = order.unit_price || 0;
   toast('請確認期間與各管道售價，再儲存為常用商品；原訂單保持不變');

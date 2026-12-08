@@ -40,7 +40,7 @@ function removePersonalPreset(name) {
 }
 
 function $(id) { return document.getElementById(id) }
-function fmtN(n) { return Number(n || 0).toLocaleString('zh-TW', { maximumFractionDigits: 0 }) }
+function fmtN(n) { if(n===null||n===undefined)return '待確認';return Number(n || 0).toLocaleString('zh-TW', { maximumFractionDigits: 0 }) }
 function fmtP(n) { return (Number(n || 0) * 100).toFixed(1) + '%' }
 function today() { return new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()) }
 
@@ -300,9 +300,10 @@ function calcCommission(gross, commType, commVal) {
 }
 function orderProfit(o) {
   var q = o.qty || 1;
-  var rev = q * (o.unit_price || 0), cost = q * (o.unit_cost || 0);
+  var rev = q * (o.unit_price || 0), cost = o.unit_cost===null||o.unit_cost===undefined||o.unit_cost==='' ? null : q * Number(o.unit_cost);
   var storedFee=o.fee_value!==null&&o.fee_value!==undefined&&o.fee_value!=='' ? Number(o.fee_value) : NaN;
   var fee = Number.isFinite(storedFee) && storedFee>=0 ? (o.fee_type==='固定金額'?storedFee*q:rev*storedFee) : channelFee(o.channel, o.unit_price || 0) * q;
+  if(cost===null)return {rev:rev,cost:null,fee:fee,gross:null,comm:null,profit:null,cost_pending:true};
   var gross = rev - cost - fee;
   var comm = calcCommission(gross, o.commission_type || '百分比', o.commission_value || 0);
   return { rev: rev, cost: cost, fee: fee, gross: gross, comm: comm, profit: gross - comm };
@@ -536,7 +537,8 @@ function _renderDashboard() {
     var p = orderProfit(o);
     totalRev += p.rev; totalCost += p.cost; totalFee += p.fee; totalComm += p.comm;
   });
-  var orderProf = totalRev - totalCost - totalFee - totalComm;
+  var pendingCosts=completed.filter(function(o){return orderProfit(o).cost_pending;}).length;
+  var orderProf=completed.reduce(function(sum,o){var p=orderProfit(o);return sum+(p.profit===null?0:p.profit);},0);
 
   var adTotal = isAll
     ? ads.filter(function(a){return a.ad_date <= today()}).reduce(function(s, a) { return s + (a.amount || 0) }, 0) + calcAdConfigCostRange('0001-01-01', today())
@@ -547,17 +549,17 @@ function _renderDashboard() {
   var margin = totalRev > 0 ? netProfit / totalRev : 0;
 
   var td = today();
-  var todayCompleted = orders.filter(function(o) { return o.order_date === td });
+  var todayCompleted = orders.filter(function(o) { return o.status==='已完成'&&o.order_date === td });
   var todayRev = 0, todayProf = 0;
   todayCompleted.forEach(function(o) { var p = orderProfit(o); todayRev += p.rev; todayProf += p.profit });
 
   $('statCards').innerHTML =
-    statCard('本日淨利', 'NT$' + fmtN(todayProf), todayCompleted.length + ' 筆訂單', todayProf >= 0 ? 'green' : 'red') +
+    statCard('本日淨利', 'NT$' + fmtN(todayProf), todayCompleted.length + ' 筆訂單'+(todayCompleted.some(function(o){return orderProfit(o).cost_pending;})?'（部分成本待補）':''), todayProf >= 0 ? 'green' : 'red') +
     statCard('訂單數', completed.length, '', '') +
     statCard('總營收', 'NT$' + fmtN(totalRev), '') +
-    statCard('訂單利潤', 'NT$' + fmtN(orderProf), '含手續費+抽成', orderProf >= 0 ? 'green' : 'red') +
+    statCard('訂單利潤', 'NT$' + fmtN(orderProf), (pendingCosts?pendingCosts+' 筆成本待補，暫未計入':'含手續費+抽成'), orderProf >= 0 ? 'green' : 'red') +
     statCard('廣告費', 'NT$' + fmtN(adTotal), '', adTotal > 0 ? 'red' : '') +
-    statCard('淨利潤', 'NT$' + fmtN(netProfit), '利潤率 ' + fmtP(margin), netProfit >= 0 ? 'green' : 'red');
+    statCard('淨利潤', 'NT$' + fmtN(netProfit), (pendingCosts?'成本未完整，利潤率待確認':'利潤率 ' + fmtP(margin)), netProfit >= 0 ? 'green' : 'red');
 
   // Platform chart
   var platMap = {};
@@ -589,7 +591,7 @@ function _renderDashboard() {
   completed.forEach(function(o) {
     var p = orderProfit(o);
     var t = o.channel === '蝦皮' ? chShopee : o.channel === '個人' ? chPersonal : ch8591;
-    t.rev += p.rev; t.prof += p.profit; t.cnt++;
+    t.rev += p.rev; t.prof += p.profit; t.cnt++;t.pending=(t.pending||0)+(p.cost_pending?1:0);
   });
   var chRows = [
     { badge: 'pending', name: '8591', d: ch8591 },
@@ -598,7 +600,7 @@ function _renderDashboard() {
   ];
   var chHtml = '<table><tr><th>管道</th><th class="text-right">訂單數</th><th class="text-right">營收</th><th class="text-right">利潤</th><th class="text-right">利潤率</th></tr>';
   chRows.forEach(function(r) {
-    chHtml += '<tr><td><span class="badge ' + r.badge + '"' + (r.style ? ' style="' + r.style + '"' : '') + '>' + r.name + '</span></td><td class="text-right">' + r.d.cnt + '</td><td class="text-right">NT$' + fmtN(r.d.rev) + '</td><td class="text-right ' + (r.d.prof >= 0 ? 'text-green' : 'text-red') + '">NT$' + fmtN(r.d.prof) + '</td><td class="text-right">' + fmtP(r.d.rev > 0 ? r.d.prof / r.d.rev : 0) + '</td></tr>';
+    chHtml += '<tr><td><span class="badge ' + r.badge + '"' + (r.style ? ' style="' + r.style + '"' : '') + '>' + r.name + '</span></td><td class="text-right">' + r.d.cnt + '</td><td class="text-right">NT$' + fmtN(r.d.rev) + '</td><td class="text-right ' + (r.d.prof >= 0 ? 'text-green' : 'text-red') + '">NT$' + fmtN(r.d.prof) + '</td><td class="text-right">' + (r.d.pending?'待確認':fmtP(r.d.rev > 0 ? r.d.prof / r.d.rev : 0)) + '</td></tr>';
   });
   $('channelStats').innerHTML = chHtml + '</table>';
 
@@ -615,7 +617,7 @@ function _renderDashboard() {
         '<td>' + esc(o.platform || '') + ' ' + esc(o.version || '') + '</td>' +
         '<td class="text-center">' + (o.qty || 1) + '</td>' +
         '<td>' + statusBadge(o.status) + '</td>' +
-        '<td class="text-right ' + (p.profit >= 0 ? 'text-green' : 'text-red') + '">NT$' + fmtN(p.profit) + '</td></tr>';
+        '<td class="text-right ' + (p.profit >= 0 ? 'text-green' : 'text-red') + '">' + (p.profit===null?'待確認':'NT$'+fmtN(p.profit)) + '</td></tr>';
     });
     $('recentOrders').innerHTML = h + '</table>';
   }
@@ -1178,7 +1180,7 @@ function openOrderModal(item) {
 
   $('om_qty').value = item ? item.qty : 1;
   $('om_unitPrice').value = item ? item.unit_price : '';
-  $('om_unitCost').value = item ? item.unit_cost : '';
+  $('om_unitCost').value = item ? (item.unit_cost ?? '') : '';
   var statusItems = [
     { value: '已完成', label: '已完成', icon: '✓', iconCls: 'accent' },
     { value: '處理中', label: '處理中', icon: '⏳', iconCls: 'accent' },
@@ -1345,7 +1347,7 @@ function saveOrder() {
   var pid = temporary ? '' : $('om_product').value;
   var p = products.filter(function(x) { return String(x.id) === String(pid) })[0];
   if (!temporary && !pid) return toast('請先選擇商品及方案', 'err');
-  if (p && isProductCostPending(p.cost) && isProductCostPending($('om_unitCost').value)) return toast('此方案成本待補，請填本筆訂單成本後再儲存。', 'err');
+
   var agId = $('om_agent').value || null;
   var ag = agents.filter(function(x) { return String(x.id) === String(agId) })[0];
   var ch = $('om_channel').value;
@@ -1374,7 +1376,7 @@ function saveOrder() {
     duration: p ? p.duration : $('om_manualDuration').value.trim(),
     qty: Number($('om_qty').value) || 1,
     unit_price: Number($('om_unitPrice').value) || 0,
-    unit_cost: Number($('om_unitCost').value) || 0,
+    unit_cost: isProductCostPending($('om_unitCost').value) ? null : Number($('om_unitCost').value),
     fee_type: '百分比',
     fee_value: ch === '8591' ? PLATFORM_FEE : ch === '蝦皮' ? getShopFee() : 0,
     commission_type: ag ? ag.commission_type : '百分比',
@@ -1509,7 +1511,7 @@ function renderAgents() {
       agOrders.forEach(function(o) {
         var p = orderProfit(o);
         h += '<tr><td>' + (o.order_date || '') + '</td>' +
-          '<td class="text-right ' + (p.profit >= 0 ? 'text-green' : 'text-red') + '">NT$' + fmtN(p.profit) + '</td>' +
+          '<td class="text-right ' + (p.profit >= 0 ? 'text-green' : 'text-red') + '">' + (p.profit===null?'待確認':'NT$'+fmtN(p.profit)) + '</td>' +
           '<td class="text-right text-red">NT$' + fmtN(p.comm) + '</td></tr>';
       });
       h += '<tr style="border-top:2px solid var(--bg4);font-weight:700"><td>合計</td>' +
