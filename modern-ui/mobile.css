@@ -1,0 +1,60 @@
+.mobile-nav{display:none}
+.mobile-template .sidebar,.mobile-template .menu-toggle{display:none}
+.mobile-template .workspace{margin-left:0}
+.mobile-template .topbar{position:sticky;top:0;z-index:10;height:58px;padding:0 20px;font-size:15px;font-weight:600}
+.mobile-template .topbar::before{content:"";width:25px;height:25px;background:url('brand.png') center/cover;border-radius:5px;margin-right:9px}
+.mobile-template .local-label{font-size:10px;font-weight:400}
+.mobile-template .avatar{display:none}
+.mobile-template main{padding:17px 16px 100px}
+.mobile-template .page-heading{margin-bottom:10px}
+.mobile-template .page-heading h1{font-size:27px}
+.mobile-template .page-heading p{display:none}
+.mobile-template #newOrder{display:none}
+.mobile-template .order-surface{border:0;border-radius:0;overflow:visible;background:transparent}
+.mobile-template .status-tabs{padding:0;gap:17px;border-color:var(--line);background:var(--canvas)}
+.mobile-template .status-tab{font-size:12px;min-height:43px;gap:4px}
+.mobile-template .tab-count{font-size:10px;padding:0 4px}
+.mobile-template .filterbar{padding:16px 0 13px;gap:8px}
+.mobile-template .search-field{min-height:44px;flex:1;flex-basis:auto;min-width:0}
+.mobile-template .mobile-filter-toggle{min-height:44px;padding-inline:12px;font-size:12px;font-weight:400}
+.mobile-template .mobile-filter-toggle svg{width:16px;height:16px}
+.mobile-template .select-field{display:none}
+.mobile-template.mobile-filters-open .select-field{display:flex;flex-basis:calc(50% - 8px)}
+.mobile-template .search-field input{font-size:13px;padding-block:12px}
+.mobile-template .select-field{min-height:42px}
+.mobile-template .results-line{padding:0 0 14px;font-size:11px;line-height:1.8}
+.mobile-template .results-line p:last-child{margin-top:0}
+.mobile-template .table-region{background:var(--surface);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.mobile-template .table-region tr{padding:16px 14px;gap:7px 10px}
+.mobile-template .table-region tr:first-child{border-top:0}
+.mobile-template .table-region td:first-child{font-size:11px;gap:7px}
+.mobile-template .table-region .customer-cell{font-size:15px}
+.mobile-template .product-cell .secondary{line-height:1.7}
+.mobile-template .table-region td:nth-child(4){font-size:16px}
+.mobile-template .table-region .cost-col{display:block;grid-column:1;grid-row:4;text-align:left;font-size:11px;color:var(--muted)}
+.mobile-template .table-region .cost-col::before{content:'成本 ';font-size:10px}
+.mobile-template .table-region td:nth-child(6){grid-column:2;grid-row:4;font-size:13px;align-self:center}
+.mobile-template .table-region td:nth-child(7){grid-column:2;grid-row:2}
+.mobile-template .table-region td:nth-child(6)::before{font-size:10px}
+.mobile-template .table-footer{padding:14px 0}
+.mobile-template .preview-note{font-size:10px}
+.mobile-template .mobile-nav{position:fixed;inset:auto 0 0;z-index:15;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px max(7px,env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--surface)}
+.mobile-template .mobile-nav a,.mobile-template .mobile-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:0;background:transparent;min-height:52px;color:var(--muted);font-size:11px;font-weight:400}
+.mobile-template .mobile-nav a[aria-current]{color:var(--accent);font-weight:700}
+.mobile-template .mobile-nav button{color:var(--accent);font-weight:700}
+.mobile-template .mobile-nav button>span:first-child{background:var(--accent);color:white;padding:3px;border-radius:5px}
+.mobile-template .mobile-nav button svg{width:17px;height:17px}
+.mobile-template .toast{left:50%;bottom:90px}
+.mobile-template .order-panel{width:100vw}
+.mobile-template .panel-header{padding:18px 20px;height:84px}
+.mobile-template .order-panel form{height:calc(100dvh - 84px)}
+.mobile-template .panel-body{padding:22px 20px}
+.mobile-template .field{margin-bottom:21px}
+.mobile-template .field label{font-size:13px}
+.mobile-template .field small{font-size:11px;line-height:1.7}
+.mobile-template .field input,.mobile-template .field select{min-height:46px}
+.mobile-template .field textarea{font-size:16px}
+.mobile-template .panel-footer .button{min-height:46px}
+.mobile-template .panel-footer .primary{flex:1}
+.mobile-template .profit-preview{padding-block:8px 20px}
+@media(min-width:781px){.mobile-template{max-width:430px;margin:auto}.mobile-template .topbar{padding:0 20px}.mobile-template .mobile-nav{left:50%;right:auto;width:min(100%,430px);transform:translateX(-50%)}.mobile-template .order-panel{width:min(430px,100vw);left:50%;right:auto;transform:translateX(-50%)}.mobile-template .table-region table,.mobile-template .table-region tbody{display:block}.mobile-template .table-region thead{display:none}.mobile-template .table-region tr{display:grid;grid-template-columns:1fr auto;align-items:start}.mobile-template .table-region td{border:0;padding:0!important;max-width:none}.mobile-template .table-region td:first-child{grid-column:1;grid-row:1;display:flex;align-items:baseline}.mobile-template td:first-child .secondary{margin:0}.mobile-template .customer-cell{grid-column:1;grid-row:2;display:flex;gap:8px;align-items:center}.mobile-template .channel-tag{margin:0}.mobile-template .product-cell{grid-column:1;grid-row:3}.mobile-template .product-cell>strong{font-weight:400}.mobile-template td:nth-child(4){grid-column:2;grid-row:1}.mobile-template td:nth-child(8){display:none}.mobile-template td:nth-child(6)::before{content:'估算利潤 ';color:var(--muted)}.mobile-template .search-field{flex-basis:100%;max-width:none}.mobile-template .search-field kbd{display:none}.mobile-template .select-field{flex:1}.mobile-template .results-line{display:block}.mobile-template .results-line p:last-child{text-align:left;max-width:none}}

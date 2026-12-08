@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#f5f6f7">
+<title>訂單｜貓玩聚・新版預覽</title>
+<link rel="icon" href="brand.png">
+<script src="theme.js?v=2171e1b5de6c"></script>
+<link rel="stylesheet" href="tokens.css?v=4ea8596e3102">
+<link rel="stylesheet" href="orders.css?v=66c20972e78d">
+<link rel="stylesheet" href="mobile.css?v=8c814f2e7694">
+<link rel="stylesheet" href="overview.css?v=c78ef9a65b45">
+<link rel="stylesheet" href="workspace.css?v=899f55225b8f">
+<link rel="stylesheet" href="theme.css?v=d4283908e842"><link rel="stylesheet" href="live.css?v=3ea5854395fe">
+<script src="live-workspace.js?v=2879d7c9a3d7" defer></script>
+<script src="overview.js?v=066d76637087" defer></script>
+<script src="orders.js?v=3d06bbf170a4" defer></script><script src="live-client.js?v=b44cea354479" defer></script>
+</head>
+<body class="live-blocked">
+<section id="liveStatus" role="alert"><h1>讀取正式帳本</h1><p id="liveMessage">請稍候，正在確認登入與資料。</p><div><button id="liveRetry" class="button primary">重新讀取</button><button id="liveOriginal" class="button secondary">返回原版</button></div></section>
+<a class="skip-link" href="#main">跳到訂單內容</a>
+<aside class="sidebar" id="sidebar">
+  <a class="brand" href="#orders"><img src="brand.png" alt="" width="36" height="36"><span>貓玩聚<small>營運工作台</small></span></a>
+  <nav aria-label="主要導覽">
+    <a href="#overview" data-view="overview" class="nav-item"><span data-icon="overview"></span>總覽</a>
+    <a href="#orders" data-view="orders" class="nav-item active"><span data-icon="orders"></span>訂單<span class="nav-count" id="navCount"></span></a>
+    <a href="#subscriptions" data-view="subscriptions" class="nav-item"><span data-icon="calendar"></span>訂閱</a>
+    <a href="#customers" data-view="customers" class="nav-item"><span data-icon="users"></span>客戶</a>
+    <a href="#products" data-view="products" class="nav-item"><span data-icon="box"></span>商品</a>
+    <a href="#agents" data-view="agents" class="nav-item"><span data-icon="users"></span>出單人</a>
+    <a href="#ads" data-view="ads" class="nav-item"><span data-icon="chart"></span>廣告</a>
+    <p class="nav-section-label">財務管理</p>
+    <a href="#finance" data-view="finance" class="nav-item"><span data-icon="chart"></span>財務總覽</a>
+    <a href="#daily" data-view="daily" class="nav-item"><span data-icon="edit"></span>日常記帳</a>
+    <a href="#accounts" data-view="accounts" class="nav-item"><span data-icon="wallet"></span>帳戶與信用卡</a>
+    <a href="#suppliers" data-view="suppliers" class="nav-item"><span data-icon="box"></span>廠商往來</a>
+    <a href="#procurement" data-view="procurement" class="nav-item sub-nav"><span></span>採購帳本</a>
+    <a href="#cash" data-view="cash" class="nav-item sub-nav"><span></span>收支帳本</a>
+    <a href="#platforms" data-view="platforms" class="nav-item sub-nav"><span></span>平台月結</a>
+    <a href="#aftersales" data-view="aftersales" class="nav-item sub-nav"><span></span>退款與售後</a>
+    <p class="nav-section-label">工具</p>
+    <a href="#notes" data-view="notes" class="nav-item"><span data-icon="edit"></span>快速記事</a>
+    <a href="#settings" data-view="settings" class="nav-item"><span data-icon="settings"></span>設定</a>
+  </nav>
+  <div class="sidebar-bottom"><p>與原版及 LINE 共用正式帳本。</p></div></aside>
+<div class="workspace">
+  <header class="topbar"><button class="icon-button menu-toggle" id="menuToggle" aria-label="開啟導覽" aria-expanded="false"><span data-icon="menu"></span></button><span>貓玩聚代儲</span><div class="topbar-right"><button type="button" id="themeToggle" class="theme-toggle" aria-label="切換至深色模式" aria-pressed="false">深色</button><span class="local-label">正式帳本</span><button id="refreshLive" class="button quiet">重新讀取</button><button id="originalView" class="button quiet">原版</button><span class="avatar" aria-label="店主">K</span></div></header>
+  <main id="main" tabindex="-1">
+    <section id="overviewView" hidden>
+      <div class="page-heading"><div><h1>營運總覽</h1><p id="overviewDate"></p></div><button class="button primary" id="overviewNew"><span data-icon="plus"></span>新增訂單</button></div>
+      <div class="overview-range"><div class="period-switch" role="group" aria-label="統計期間"><button id="overviewMonth" aria-pressed="true">本月</button><button id="overviewToday" aria-pressed="false">今日</button></div><span class="overview-demo">依正式訂單統計</span></div>
+      <div id="overviewMetrics" class="overview-metrics" aria-live="polite"></div>
+      <div class="overview-grid">
+        <section class="overview-block trend-block" aria-labelledby="trendTitle"><div class="block-heading"><div><h2 id="trendTitle">每日成交走勢</h2><p id="trendCaption"></p></div><div class="chart-switch" role="group" aria-label="走勢指標"><button id="chartSales" aria-pressed="true">營業額</button><button id="chartProfit" aria-pressed="false">估算利潤</button></div></div><div id="overviewChart" class="overview-chart"></div><details class="chart-data"><summary>查看每日數字</summary><div id="overviewDailyTable"></div></details></section>
+        <section class="overview-block channel-block" aria-labelledby="channelTitle"><div class="block-heading"><h2 id="channelTitle">收款管道</h2><span>已完成訂單</span></div><div id="overviewChannels"></div><p class="block-note">成交金額不等於銀行實收；平台撥款與實際付款需另行核對。</p></section>
+        <section class="overview-block product-block" aria-labelledby="productTitle"><div class="block-heading"><h2 id="productTitle">商品表現</h2><span>依成交金額排序</span></div><div id="overviewProducts"></div></section>
+      </div>
+      <section class="overview-block overview-recent" aria-labelledby="recentTitle"><div class="block-heading"><h2 id="recentTitle">最近訂單</h2><button class="button quiet" id="overviewAllOrders">查看全部 <span data-icon="right"></span></button></div><div id="overviewRecent"></div></section>
+      <section class="overview-block overview-expiry" aria-labelledby="expiryTitle"><div class="block-heading"><h2 id="expiryTitle">即將到期</h2><span>未來 7 天</span></div><div id="overviewExpiry"></div></section>
+      <p class="overview-footnote">這裡的利潤為訂單試算，尚未計入固定年費分攤、退款調整或其他營運費用。</p>
+    </section>
+    <section id="ordersView">
+      <div class="page-heading"><div><h1>訂單</h1><p>每筆交易，清楚掌握。</p></div><div class="heading-actions"><button class="button primary" id="newOrder"><span data-icon="plus"></span>新增訂單</button></div></div>
+      <div class="order-surface">
+        <div class="status-tabs" id="statusTabs" role="tablist" aria-label="訂單狀態"></div>
+        <div class="filterbar"><label class="search-field"><span data-icon="search"></span><span class="sr-only">搜尋訂單</span><input id="search" type="search" placeholder="搜尋客戶、商品、訂單編號" autocomplete="off"><kbd>/</kbd></label>
+          <button id="mobileFilterToggle" class="button secondary mobile-filter-toggle" aria-expanded="false" aria-controls="month channel" hidden><span data-icon="filter"></span>篩選</button>
+          <div class="select-field"><span data-icon="calendar"></span><label class="sr-only" for="month">訂單月份</label><select id="month"></select></div>
+          <div class="select-field"><span data-icon="filter"></span><label class="sr-only" for="channel">收款管道</label><select id="channel"><option value="">全部管道</option><option>8591</option><option>蝦皮</option><option>個人</option></select></div>
+          <button class="button quiet" id="clearFilters" hidden>清除篩選</button>
+        </div>
+        <div class="results-line"><p id="resultCount" aria-live="polite"></p><p id="resultSummary"></p></div>
+        <div class="table-region"><table><thead><tr><th scope="col">訂單 / 日期</th><th scope="col">客戶</th><th scope="col">商品與方案</th><th scope="col" class="number">金額</th><th scope="col" class="number cost-col">成本</th><th scope="col" class="number">估算利潤</th><th scope="col">狀態</th><th scope="col"><span class="sr-only">操作</span></th></tr></thead><tbody id="orderRows"></tbody></table></div>
+        <div class="empty-state" id="emptyState" hidden><span data-icon="search"></span><h2>沒有符合的訂單</h2><p>試試其他關鍵字，或清除篩選條件。</p><button class="button secondary" id="emptyReset">清除篩選</button></div>
+        <footer class="table-footer"><p>利潤為售價減成本與平台手續費；成本待補時不試算。</p><div class="pagination"><button class="icon-button" id="prevPage" aria-label="上一頁"><span data-icon="left"></span></button><span id="pageLabel"></span><button class="icon-button" id="nextPage" aria-label="下一頁"><span data-icon="right"></span></button></div></footer>
+      </div>
+    </section>
+    <section id="referenceView" hidden><div class="page-heading"><div><h1 id="referenceTitle"></h1><p id="referenceSubtitle"></p></div><button class="button secondary" id="returnOrders">回到訂單</button></div><div id="referenceList" class="reference-list"></div></section>
+    <section id="workspaceView" hidden></section>
+    <p class="preview-note">新增、編輯與進階功能沿用原版正式流程。<button id="resetDemo" hidden>還原示範資料</button></p>
+  </main>
+</div>
+<nav id="mobileNav" class="mobile-nav" aria-label="手機主要導覽" hidden>
+  <a href="#overview" data-mobile-view="overview"><span data-icon="overview"></span><span>總覽</span></a>
+  <a href="#orders" data-mobile-view="orders" aria-current="page"><span data-icon="orders"></span><span>訂單</span></a>
+  <a href="#subscriptions" data-mobile-view="subscriptions"><span data-icon="calendar"></span><span>訂閱</span></a>
+  <a href="#more" data-mobile-view="more"><span data-icon="menu"></span><span>更多</span></a>
+</nav>
+<dialog id="orderPanel" class="order-panel" aria-labelledby="panelTitle">
+  <div class="panel-header"><div><span id="panelMeta" class="panel-meta"></span><h2 id="panelTitle">新增訂單</h2></div><button class="icon-button" id="closePanel" aria-label="關閉訂單"><span data-icon="close"></span></button></div>
+  <form id="orderForm" novalidate>
+    <div class="panel-body">
+      <p class="form-error" id="formError" role="alert" hidden></p>
+      <div class="field"><label for="customerName">客戶暱稱 <span>必填</span></label><input id="customerName" name="customer" autocomplete="off" maxlength="80" list="customerChoices" placeholder="選擇或輸入新客戶"><datalist id="customerChoices"></datalist><small>新客戶會隨這筆訂單一起建立。</small></div>
+      <div class="form-row"><div class="field"><label for="product">商品</label><select id="product" name="product"></select></div><div class="field"><label for="plan">方案 / 期間</label><select id="plan" name="plan"></select></div></div>
+      <div class="form-row three"><div class="field"><label for="price">單件售價</label><div class="money-input"><span>NT$</span><input id="price" name="price" inputmode="decimal" type="number" min="0.01" step="0.01"></div></div><div class="field"><label for="cost">單件成本</label><div class="money-input"><span>NT$</span><input id="cost" name="cost" inputmode="decimal" type="number" min="0" step="0.01" placeholder="待補"></div></div><div class="field"><label for="quantity">數量</label><input id="quantity" name="qty" type="number" min="1" max="999" step="1" value="1"></div></div>
+      <div class="profit-preview" aria-live="polite"><span>這筆估算利潤</span><strong id="profitPreview">—</strong><small id="feePreview"></small></div>
+      <div class="form-divider"></div><details class="extra-fields"><summary>群組與座位</summary><div class="form-row"><div class="field"><label for="orderGroup">共用帳號</label><select id="orderGroup"><option value="">不分配群組</option></select></div><div class="field"><label for="orderSeat">座位編號</label><input id="orderSeat" type="number" min="1" step="1"></div></div><p class="workspace-caption">成員的帳號與到期日直接連動這張訂單。</p></details>
+      <div class="form-row"><div class="field"><label for="orderDate">下單日期</label><input id="orderDate" name="date" type="date"></div><div class="field"><label for="status">訂單狀態</label><select id="status" name="status"><option>已完成</option><option>處理中</option><option>已取消</option><option>已退款</option></select></div></div>
+      <div class="form-row"><div class="field"><label for="paymentChannel">收款管道</label><select id="paymentChannel" name="channel"><option>8591</option><option>蝦皮</option><option>個人</option></select></div><div class="field"><label for="receiptAccount">收款帳戶</label><select id="receiptAccount" name="account"><option>國泰</option><option>中信</option><option>LINE Pay</option></select><small id="accountHint"></small></div></div>
+      <div class="field"><label for="supplier">廠商</label><select id="supplier" name="supplier"><option>宬龍</option><option>胡桃代購</option><option>淘寶</option><option>自有貨源</option></select></div>
+      <details class="extra-fields" id="extraFields"><summary>帳號、日期與備註</summary><div class="field"><label for="accountInfo">開通帳號 <span>選填</span></label><input id="accountInfo" name="accountInfo" autocomplete="off" maxlength="254" placeholder="Email 或手機號碼"></div><div class="form-row"><div class="field"><label for="startDate">開通日期</label><input id="startDate" name="startDate" type="date"></div><div class="field"><label for="receiptDate">收款日期</label><input id="receiptDate" name="receiptDate" type="date"></div></div><div class="field"><label for="notes">備註 <span>選填</span></label><textarea id="notes" name="notes" rows="3" maxlength="1000" placeholder="客戶來源、交付事項或其他備註"></textarea></div></details>
+    </div>
+    <div class="panel-footer"><button class="button secondary" type="button" id="cancelEdit">取消</button><button class="button primary" type="submit" id="saveOrder">儲存訂單</button></div>
+  </form>
+</dialog>
+<dialog id="confirmReset" class="confirm-dialog" aria-labelledby="resetTitle"><h2 id="resetTitle">還原示範資料？</h2><p>這會清除你在預覽裡新增及編輯的資料。正式帳本不受影響。</p><div><button class="button secondary" id="cancelReset">保留資料</button><button class="button primary" id="doReset">還原</button></div></dialog>
+<dialog id="workspaceDialog" class="order-panel" aria-labelledby="workspaceDialogTitle"><div class="panel-header"><h2 id="workspaceDialogTitle"></h2><button id="closeWorkspaceDialog" class="icon-button" aria-label="關閉編輯"><span data-icon="close"></span></button></div><form id="workspaceForm" novalidate><div class="panel-body"><p id="workspaceFormError" class="form-error" role="alert" hidden></p><div id="workspaceFields"></div></div><div class="panel-footer"><button id="cancelWorkspaceDialog" class="button secondary" type="button">取消</button><button class="button primary" type="submit">儲存預覽</button></div></form></dialog>
+<dialog id="discardDialog" class="confirm-dialog" aria-labelledby="discardTitle"><h2 id="discardTitle">尚有未儲存的修改</h2><p>要繼續編輯，還是放棄這次修改？</p><div><button class="button secondary" id="keepEditing">繼續編輯</button><button class="button primary" id="discardChanges">放棄修改</button></div></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body></html>
