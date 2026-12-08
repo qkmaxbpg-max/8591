@@ -1181,6 +1181,11 @@ function openOrderModal(item) {
   $('om_qty').value = item ? item.qty : 1;
   $('om_unitPrice').value = item ? item.unit_price : '';
   $('om_unitCost').value = item ? (item.unit_cost ?? '') : '';
+  if($('om_costSupplier')){
+    var costSources=(procurementState.suppliers||[]),costId=item&&item.cost_supplier_id||'';
+    $('om_costSupplier').innerHTML='<option value="">沿用商品預設（臨時商品請選擇）</option>'+costSources.filter(function(v){return v.active||v.id===costId;}).map(function(v){return '<option value="'+productAttr(v.id)+'"'+(v.id===costId?' selected':'')+'>'+esc(v.name)+(v.active?'':'（已停用）')+'</option>';}).join('');
+  }
+
   var statusItems = [
     { value: '已完成', label: '已完成', icon: '✓', iconCls: 'accent' },
     { value: '處理中', label: '處理中', icon: '⏳', iconCls: 'accent' },
@@ -1377,6 +1382,10 @@ function saveOrder() {
     qty: Number($('om_qty').value) || 1,
     unit_price: Number($('om_unitPrice').value) || 0,
     unit_cost: isProductCostPending($('om_unitCost').value) ? null : Number($('om_unitCost').value),
+    cost_supplier_id: $('om_costSupplier')&&$('om_costSupplier').value||null,
+    cost_supplier_name: ((procurementState.suppliers||[]).find(function(v){return $('om_costSupplier')&&v.id===$('om_costSupplier').value;})||{}).name||null,
+    cost_purchase_mode: ((procurementState.defaults||[]).find(function(v){return p&&v.product_id===String(p.id);})||{}).mode||'individual',
+
     fee_type: '百分比',
     fee_value: ch === '8591' ? PLATFORM_FEE : ch === '蝦皮' ? getShopFee() : 0,
     commission_type: ag ? ag.commission_type : '百分比',
